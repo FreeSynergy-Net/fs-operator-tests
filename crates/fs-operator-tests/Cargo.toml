@@ -1,0 +1,21 @@
+[package]
+name = "fs-operator-tests"
+description = "Operators of the tests module: the generator of a marked test file from a suite and the check that refuses a differing or hand-edited file"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = ["freesynergy"]
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+
+[dependencies]
+# The operator kinds (Operator, Generate, Check).
+fs-core-operators = { version = "0.1.0", registry = "freesynergy" }
+# The generic rows a stored object comes as (SlotRow, SlotValue).
+fs-core-objects = { version = "0.11.0", registry = "freesynergy" }
+# The digest of the content (SHA-256).
+sha2 = "0.11.0"
