@@ -190,9 +190,10 @@ fn an_edited_body_with_a_recomputed_digest_line_is_still_found() {
 
 fn sha_hex(bytes: &[u8]) -> String {
     use sha2::{Digest, Sha256};
+    use std::fmt::Write;
     let mut out = String::new();
     for byte in &Sha256::digest(bytes) {
-        out.push_str(&format!("{byte:02x}"));
+        write!(out, "{byte:02x}").expect("a string takes text");
     }
     out
 }

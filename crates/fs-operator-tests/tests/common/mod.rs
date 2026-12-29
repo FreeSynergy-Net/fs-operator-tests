@@ -46,8 +46,17 @@ pub fn reference_case(title: &str, rows: Vec<Vec<SlotRow>>) -> CaseInput {
     CaseInput { case: slots, rows }
 }
 
+/// A suite whose crate under test is the crate of its first case (a suite without a case names `my-crate`).
 pub fn suite(cases: Vec<CaseInput>) -> SuiteInput {
-    suite_for("my-crate", cases)
+    let under_test = cases
+        .first()
+        .and_then(|first| first.case.iter().find(|row| row.slot == "crate"))
+        .and_then(|row| match &row.value {
+            SlotValue::Text(text) => Some(text.clone()),
+            _ => None,
+        })
+        .unwrap_or_else(|| "my-crate".to_owned());
+    suite_for(&under_test, cases)
 }
 
 /// A suite whose host hands in `crate_under_test`.
