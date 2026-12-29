@@ -1,5 +1,7 @@
 //! The input of the generator: the generic slot rows of a suite and of its cases.
 //!
+//! Pattern: Value Object (the rows of a suite as the store hands them).
+//!
 //! Written with AI help (Claude Sonnet 5.5).
 
 use fs_core_objects::SlotRow;

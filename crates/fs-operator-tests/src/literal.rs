@@ -3,6 +3,8 @@
 //! A value is a tagged text: `s:<text>` is a string, `i:<digits>` a whole number, `b:true` or `b:false` a flag. The output is built from
 //! the parsed value, never spliced from the original text, and contains only printable ASCII.
 //!
+//! Pattern: Smart constructor (a literal is built from the parsed value, never from the original text).
+//!
 //! Written with AI help (Claude Sonnet 5.5).
 
 use std::fmt::Write;

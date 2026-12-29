@@ -1,5 +1,7 @@
 //! The operator's own typed reader: generic slot rows in, checked private structs or a refusal code out.
 //!
+//! Pattern: Parser (the typed reader of the generic slot rows: the expected kind, version and slots, or a refusal).
+//!
 //! Written with AI help (Claude Sonnet 5.5).
 
 use fs_core_objects::{SlotRow, SlotValue};

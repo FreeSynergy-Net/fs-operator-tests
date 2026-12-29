@@ -1,5 +1,7 @@
 //! The identifier filter: the only way a name from the database becomes part of a Rust path.
 //!
+//! Pattern: Guard (a name passes a closed filter or it is refused).
+//!
 //! Written with AI help (Claude Sonnet 5.5).
 
 /// Words that may never be an identifier.

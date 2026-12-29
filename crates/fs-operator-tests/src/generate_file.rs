@@ -3,6 +3,8 @@
 //! The function under test is the path `<crate>::<title as snake_case>`. Every name passes the identifier filter and every value the typed
 //! literal writer, so the file is made of a fixed set of line shapes.
 //!
+//! Pattern: Builder (a suite in, the text of a marked file out, from fixed line shapes).
+//!
 //! Written with AI help (Claude Sonnet 5.5).
 
 use std::collections::HashSet;

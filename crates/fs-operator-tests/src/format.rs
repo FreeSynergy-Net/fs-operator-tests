@@ -1,5 +1,7 @@
 //! The header format of the generated file and the SHA-256 helper both operators share.
 //!
+//! Pattern: Value Object (the header lines of a generated file and the hex digest, in one place so the generator and the check cannot drift apart).
+//!
 //! Written with AI help (Claude Sonnet 5.5).
 
 use sha2::{Digest, Sha256};
@@ -14,7 +16,7 @@ pub(crate) const BODY_PREFIX: &str = "// body-digest: sha256:";
 /// The lowercase hex SHA-256 of some bytes.
 pub(crate) fn sha256_hex(bytes: &[u8]) -> String {
     let mut out = String::with_capacity(64);
-    for byte in Sha256::digest(bytes).iter() {
+    for byte in &Sha256::digest(bytes) {
         out.push(char::from_digit(u32::from(byte >> 4), 16).unwrap_or('0'));
         out.push(char::from_digit(u32::from(byte & 15), 16).unwrap_or('0'));
     }

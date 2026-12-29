@@ -1,5 +1,7 @@
 //! The check: does a test file on disk still match what the generator wrote?
 //!
+//! Pattern: Check (an operator kind: bytes in, a list of findings out; a finding is data).
+//!
 //! Written with AI help (Claude Sonnet 5.5).
 
 use fs_core_operators::{Check, Operator, Outcome};
@@ -56,7 +58,7 @@ impl<F> Operator for CheckTestFile<F> {
     type Input = CheckInput;
     type Yes = Vec<F>;
 
-    fn name(&self) -> &str {
+    fn name(&self) -> &'static str {
         "check-test-file"
     }
 
