@@ -19,6 +19,9 @@ use crate::input::SuiteInput;
 use crate::literal::write_literal;
 use crate::reader::{Suite, read_suite};
 
+/// The most bytes of the generated body: the ceilings of the single fields still allow a huge file together.
+const MAX_BODY: usize = 4 * 1024 * 1024;
+
 /// The name the operator gives itself in a refusal.
 const NAME: &str = "generate-test-file";
 
@@ -94,6 +97,9 @@ fn body_of(suite: &Suite, crate_under_test: &str) -> Result<String, &'static str
                 arguments.push(write_literal(value)?);
             }
             let expected = write_literal(row.expected.as_deref().unwrap_or_default())?;
+            if body.len() > MAX_BODY {
+                return Err("generate.too-big");
+            }
             let _ = write!(
                 body,
                 "#[test]\nfn {function}() {{\n    assert_eq!({crate_name}::{case_snake}({}), {expected});\n}}\n\n",

@@ -181,3 +181,17 @@ fn a_row_with_too_many_inputs_or_a_long_name_is_refused() {
         fs_core_operators::Outcome::No(_)
     ));
 }
+
+#[test]
+fn a_body_over_the_total_ceiling_is_refused() {
+    let long = format!("s:{}", "a".repeat(4000));
+    let inputs: Vec<&str> = vec![long.as_str(); 64];
+    let rows: Vec<_> = (0..20)
+        .map(|n| common::row(&format!("row {n}"), &inputs, "i:1"))
+        .collect();
+    let input = common::suite(vec![common::case("add", "my-crate", rows)]);
+    match common::generate(&input) {
+        fs_core_operators::Outcome::No(refusal) => assert_eq!(refusal.code, "generate.too-big"),
+        other => panic!("a huge body must be refused, got {other:?}"),
+    }
+}
