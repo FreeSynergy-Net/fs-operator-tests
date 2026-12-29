@@ -1,0 +1,4 @@
+version = "0.1"
+setting = []
+# What a landing of this repo asks (read from the commit by `fs-release-chain`): this workflow has a green run at the head (a library has no windows job).
+required = ["check"]

@@ -47,7 +47,13 @@ pub fn reference_case(title: &str, rows: Vec<Vec<SlotRow>>) -> CaseInput {
 }
 
 pub fn suite(cases: Vec<CaseInput>) -> SuiteInput {
+    suite_for("my-crate", cases)
+}
+
+/// A suite whose host hands in `crate_under_test`.
+pub fn suite_for(crate_under_test: &str, cases: Vec<CaseInput>) -> SuiteInput {
     SuiteInput {
+        crate_under_test: crate_under_test.to_owned(),
         suite: vec![slot("title", "a suite")],
         cases,
     }

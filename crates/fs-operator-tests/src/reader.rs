@@ -60,6 +60,15 @@ pub(crate) struct Row {
     pub(crate) expected: Option<String>,
 }
 
+/// The most cases of a suite.
+const MAX_CASES: usize = 1000;
+/// The most rows of a case.
+const MAX_ROWS: usize = 1000;
+/// The most input values of a row.
+const MAX_INPUTS: usize = 64;
+/// The longest title or row name, in bytes.
+const MAX_NAME: usize = 128;
+
 /// The slot and text pairs of some rows, every row checked to be a text leaf of version 1 with an allowed slot.
 fn pairs<'a>(
     rows: &'a [SlotRow],
@@ -129,12 +138,17 @@ fn read_row(rows: &[SlotRow], generates: bool) -> Result<Row, &'static str> {
     } else {
         at_most_one(&found, "expected", "row")?
     };
+    let name = one(&found, "name", "row")?;
+    let inputs: Vec<String> = values(&found, "inputs")
+        .into_iter()
+        .map(str::to_owned)
+        .collect();
+    if name.len() > MAX_NAME || inputs.len() > MAX_INPUTS {
+        return Err("row.too-big");
+    }
     Ok(Row {
-        name: one(&found, "name", "row")?,
-        inputs: values(&found, "inputs")
-            .into_iter()
-            .map(str::to_owned)
-            .collect(),
+        name,
+        inputs,
         expected,
     })
 }
@@ -163,6 +177,9 @@ fn read_case(input: &CaseInput) -> Result<Case, &'static str> {
         generated_file: at_most_one(&found, "generatedFile", "case")?,
         rows: Vec::new(),
     };
+    if case.title.len() > MAX_NAME || input.rows.len() > MAX_ROWS {
+        return Err("case.too-big");
+    }
     let generates = !case.is_reference();
     for row in &input.rows {
         case.rows.push(read_row(row, generates)?);
@@ -174,6 +191,9 @@ fn read_case(input: &CaseInput) -> Result<Case, &'static str> {
 pub(crate) fn read_suite(input: &SuiteInput) -> Result<Suite, &'static str> {
     let found = pairs(&input.suite, &["title"], "suite.slot-extra")?;
     let title = one(&found, "title", "suite")?;
+    if input.cases.len() > MAX_CASES {
+        return Err("suite.too-big");
+    }
     let mut cases = Vec::with_capacity(input.cases.len());
     for stored in &input.cases {
         cases.push(read_case(stored)?);

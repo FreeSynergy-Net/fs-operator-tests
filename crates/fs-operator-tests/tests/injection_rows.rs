@@ -145,3 +145,39 @@ fn non_ascii_names_are_refused() {
         assert_eq!(refusal_of(&input), "ident.char");
     }
 }
+
+#[test]
+fn a_case_that_names_another_crate_than_the_one_under_test_is_refused() {
+    for foreign in ["std", "core", "other-crate", "my_crate2"] {
+        let input = common::suite_for(
+            "my-crate",
+            vec![common::case(
+                "add",
+                foreign,
+                vec![common::row("one", &["i:1"], "i:2")],
+            )],
+        );
+        match common::generate(&input) {
+            fs_core_operators::Outcome::No(refusal) => {
+                assert_eq!(refusal.code, "case.crate-foreign", "crate {foreign}");
+            }
+            other => panic!("a foreign crate {foreign} must be refused, got {other:?}"),
+        }
+    }
+}
+
+#[test]
+fn a_row_with_too_many_inputs_or_a_long_name_is_refused() {
+    let many: Vec<&str> = vec!["i:1"; 65];
+    let input = common::one_row_suite("add", "my-crate", "one", &many, "i:2");
+    assert!(matches!(
+        common::generate(&input),
+        fs_core_operators::Outcome::No(_)
+    ));
+    let long = "a".repeat(129);
+    let input = common::one_row_suite("add", "my-crate", &long, &["i:1"], "i:2");
+    assert!(matches!(
+        common::generate(&input),
+        fs_core_operators::Outcome::No(_)
+    ));
+}

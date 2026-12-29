@@ -17,6 +17,7 @@ fn found(file: Vec<u8>, expected_digest: &str) -> Vec<Problem> {
     let input = CheckInput {
         file,
         expected_digest: expected_digest.to_owned(),
+        expected_body_digest: expected_body_digest(),
     };
     match checker().decide(&input) {
         Outcome::Yes(list) => list,
@@ -24,13 +25,28 @@ fn found(file: Vec<u8>, expected_digest: &str) -> Vec<Problem> {
     }
 }
 
-fn generated() -> (Vec<u8>, String) {
-    let input = suite(vec![case(
+/// The body digest of what the generator gives now for the suite of `generated`.
+fn expected_body_digest() -> String {
+    match generate(&sample_suite()) {
+        Outcome::Yes(file) => {
+            CheckInput::from_generated(Vec::new(), &file)
+                .expect("the generator's own file has a header")
+                .expected_body_digest
+        }
+        other => panic!("expected a file, got {other:?}"),
+    }
+}
+
+fn sample_suite() -> fs_operator_tests::SuiteInput {
+    suite(vec![case(
         "add",
-        "c",
+        "my-crate",
         vec![row("one", &["i:1"], "i:2"), row("two", &["i:2"], "i:3")],
-    )]);
-    match generate(&input) {
+    )])
+}
+
+fn generated() -> (Vec<u8>, String) {
+    match generate(&sample_suite()) {
         Outcome::Yes(file) => (file.bytes, file.digest),
         other => panic!("expected a file, got {other:?}"),
     }
@@ -147,10 +163,36 @@ fn kit_rows() {
     let input = CheckInput {
         file,
         expected_digest: digest,
+        expected_body_digest: expected_body_digest(),
     };
     let operator = checker();
     assert_eq!(operator.name(), "check-test-file");
     assert_eq!(operator.version(), 1);
     row_pure(&operator, &input);
     row_names_itself(&operator, &input);
+}
+
+#[test]
+fn an_edited_body_with_a_recomputed_digest_line_is_still_found() {
+    let (file, digest) = generated();
+    let text = String::from_utf8(file).unwrap();
+    let (head, body) = text.split_at(text.match_indices('\n').nth(2).unwrap().0 + 1);
+    let edited = body.replace("i:", "x:").replace("2_i64", "9_i64");
+    assert_ne!(edited, body, "the body really changed");
+    let lines: Vec<&str> = head.lines().collect();
+    let line = format!("// body-digest: sha256:{}", sha_hex(edited.as_bytes()));
+    let forged = format!("{}\n{}\n{line}\n{edited}", lines[0], lines[1]);
+    assert_eq!(
+        found(forged.into_bytes(), &digest),
+        vec![Problem::BodyEdited]
+    );
+}
+
+fn sha_hex(bytes: &[u8]) -> String {
+    use sha2::{Digest, Sha256};
+    let mut out = String::new();
+    for byte in &Sha256::digest(bytes) {
+        out.push_str(&format!("{byte:02x}"));
+    }
+    out
 }

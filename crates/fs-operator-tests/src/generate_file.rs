@@ -34,7 +34,7 @@ impl GenerateTestFile {
     }
 }
 
-fn push_rows(out: &mut Vec<u8>, rows: &[SlotRow]) {
+fn push_rows(out: &mut Vec<u8>, rows: &[SlotRow]) -> Result<(), &'static str> {
     out.extend_from_slice(&u32::try_from(rows.len()).unwrap_or(u32::MAX).to_be_bytes());
     for row in rows {
         for part in [row.slot.as_str(), row.kind.as_str()] {
@@ -46,9 +46,10 @@ fn push_rows(out: &mut Vec<u8>, rows: &[SlotRow]) {
                 out.push(0);
                 push_bytes(out, text.as_bytes());
             }
-            _ => out.push(1),
+            _ => return Err("row.value-not-text"),
         }
     }
+    Ok(())
 }
 
 fn push_bytes(out: &mut Vec<u8>, bytes: &[u8]) {
@@ -57,26 +58,31 @@ fn push_bytes(out: &mut Vec<u8>, bytes: &[u8]) {
 }
 
 /// The canonical bytes of the whole input; a marker byte starts every group.
-fn canonical(input: &SuiteInput) -> Vec<u8> {
+fn canonical(input: &SuiteInput) -> Result<Vec<u8>, &'static str> {
     let mut out = vec![b'S'];
-    push_rows(&mut out, &input.suite);
+    push_bytes(&mut out, input.crate_under_test.as_bytes());
+    push_rows(&mut out, &input.suite)?;
     for case in &input.cases {
         out.push(b'C');
-        push_rows(&mut out, &case.case);
+        push_rows(&mut out, &case.case)?;
         for row in &case.rows {
             out.push(b'R');
-            push_rows(&mut out, row);
+            push_rows(&mut out, row)?;
         }
     }
-    out
+    Ok(out)
 }
 
-fn body_of(suite: &Suite) -> Result<String, &'static str> {
+fn body_of(suite: &Suite, crate_under_test: &str) -> Result<String, &'static str> {
+    let under_test = crate_ident(crate_under_test)?;
     let mut body = String::new();
     let mut seen: HashSet<String> = HashSet::new();
     for case in suite.cases.iter().filter(|case| !case.is_reference()) {
         let case_snake = snake_ident(&case.title)?;
         let crate_name = crate_ident(&case.crate_name)?;
+        if crate_name != under_test {
+            return Err("case.crate-foreign");
+        }
         for row in &case.rows {
             let row_snake = snake_ident(&row.name)?;
             let function = format!("{case_snake}_{row_snake}");
@@ -115,14 +121,18 @@ impl Operator for GenerateTestFile {
             Ok(suite) => suite,
             Err(code) => return Outcome::no(NAME, code),
         };
-        let body = match body_of(&suite) {
+        let body = match body_of(&suite, &input.crate_under_test) {
             Ok(body) => body,
             Err(code) => return Outcome::no(NAME, code),
         };
         if body.is_empty() {
             return Outcome::Nothing;
         }
-        let content = format!("sha256:{}", sha256_hex(&canonical(input)));
+        let canonical = match canonical(input) {
+            Ok(bytes) => bytes,
+            Err(code) => return Outcome::no(NAME, code),
+        };
+        let content = format!("sha256:{}", sha256_hex(&canonical));
         let text = format!(
             "{FIRST_LINE}\n{CONTENT_PREFIX}{}\n{BODY_PREFIX}{}\n{body}",
             &content["sha256:".len()..],

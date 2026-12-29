@@ -9,6 +9,8 @@ use fs_core_objects::SlotRow;
 /// A suite as stored: its own slot rows and its cases in order.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SuiteInput {
+    /// The crate under test, handed in by the host: every generating case must name this crate, a case that names another one is refused.
+    pub crate_under_test: String,
     /// The slot rows of the suite object.
     pub suite: Vec<SlotRow>,
     /// The cases of the suite, in order.

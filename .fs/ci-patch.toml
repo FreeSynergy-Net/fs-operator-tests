@@ -1,6 +1,6 @@
 # Patch file for the patch-by-sha CI of fs-operator-tests: the neighbour crates by the full sha of the owner's pushed head (none is released yet).
 [patch.freesynergy]
 fs-core-operators = { git = "https://github.com/FreeSynergy-Net/fs-core-operators", rev = "912137d4753e318174c2481b283ae2ee664e6b30" }
-fs-core-objects = { git = "https://github.com/FreeSynergy-Net/fs-core-object", rev = "6b06da4d063bf34867f06165de54b62106ecdfd3" }
+fs-core-objects = { git = "https://github.com/FreeSynergy-Net/fs-core-objects", rev = "6b06da4d063bf34867f06165de54b62106ecdfd3" }
 fs-core-value = { git = "https://github.com/FreeSynergy-Net/fs-core-registry", rev = "d17fbc62628d60e324f668cc704035f4ab375ca7" }
 fs-core-time = { git = "https://github.com/FreeSynergy-Net/fs-core-registry", rev = "d17fbc62628d60e324f668cc704035f4ab375ca7" }
