@@ -15,7 +15,7 @@ use std::fmt::Write;
 
 fn hex(bytes: &[u8]) -> String {
     let mut out = String::new();
-    for byte in Sha256::digest(bytes).iter() {
+    for byte in &Sha256::digest(bytes) {
         write!(out, "{byte:02x}").unwrap();
     }
     out
