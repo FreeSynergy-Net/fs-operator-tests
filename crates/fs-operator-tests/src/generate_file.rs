@@ -14,10 +14,10 @@ use fs_core_objects::{SlotRow, SlotValue};
 use fs_core_operators::{Generate, Generated, Operator, Outcome};
 
 use crate::format::{BODY_PREFIX, CONTENT_PREFIX, FIRST_LINE, sha256_hex};
-use crate::ident::{crate_ident, snake_ident};
+use crate::ident::{crate_ident, snake_ident, subject_path};
 use crate::input::SuiteInput;
 use crate::literal::write_literal;
-use crate::reader::{Suite, read_suite};
+use crate::reader::{Case, Row, Suite, read_suite};
 
 /// The most bytes of the generated body: the ceilings of the single fields still allow a huge file together.
 const MAX_BODY: usize = 4 * 1024 * 1024;
@@ -76,6 +76,44 @@ fn canonical(input: &SuiteInput) -> Result<Vec<u8>, &'static str> {
     Ok(out)
 }
 
+/// The method of the verdict a row of a method case expects: `r:ok` and `r:err` for a `Result`, `r:some` and `r:none` for an `Option`.
+fn verdict_method(expected: &str) -> Result<&'static str, &'static str> {
+    match expected {
+        "r:ok" => Ok("is_ok"),
+        "r:err" => Ok("is_err"),
+        "r:some" => Ok("is_some"),
+        "r:none" => Ok("is_none"),
+        _ => Err("row.expected-not-verdict"),
+    }
+}
+
+/// The assert of one row: a free function compared with a literal, or a method or constructor judged by its verdict.
+fn assert_of(
+    crate_name: &str,
+    case_snake: &str,
+    case: &Case,
+    row: &Row,
+) -> Result<String, &'static str> {
+    let mut arguments = Vec::with_capacity(row.inputs.len());
+    for value in &row.inputs {
+        arguments.push(write_literal(value)?);
+    }
+    let arguments = arguments.join(", ");
+    let expected = row.expected.as_deref().unwrap_or_default();
+    let Some(subject) = case.subject.as_deref() else {
+        let expected = write_literal(expected)?;
+        return Ok(format!(
+            "assert_eq!({crate_name}::{case_snake}({arguments}), {expected});"
+        ));
+    };
+    let path = subject_path(subject)?;
+    let verdict = verdict_method(expected)?;
+    let reason = write_literal(&format!("s:{}", row.name))?;
+    Ok(format!(
+        "assert!({crate_name}::{path}({arguments}).{verdict}(), {reason});"
+    ))
+}
+
 fn body_of(suite: &Suite, crate_under_test: &str) -> Result<String, &'static str> {
     let under_test = crate_ident(crate_under_test)?;
     let mut body = String::new();
@@ -92,19 +130,11 @@ fn body_of(suite: &Suite, crate_under_test: &str) -> Result<String, &'static str
             if !seen.insert(function.clone()) {
                 return Err("ident.collision");
             }
-            let mut arguments = Vec::with_capacity(row.inputs.len());
-            for value in &row.inputs {
-                arguments.push(write_literal(value)?);
-            }
-            let expected = write_literal(row.expected.as_deref().unwrap_or_default())?;
+            let line = assert_of(&crate_name, &case_snake, case, row)?;
             if body.len() > MAX_BODY {
                 return Err("generate.too-big");
             }
-            let _ = write!(
-                body,
-                "#[test]\nfn {function}() {{\n    assert_eq!({crate_name}::{case_snake}({}), {expected});\n}}\n\n",
-                arguments.join(", ")
-            );
+            let _ = write!(body, "#[test]\nfn {function}() {{\n    {line}\n}}\n\n");
         }
     }
     Ok(body)

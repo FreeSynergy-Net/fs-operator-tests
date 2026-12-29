@@ -33,6 +33,8 @@ pub(crate) struct Case {
     pub(crate) program: Option<String>,
     /// The file the case describes.
     pub(crate) file: Option<String>,
+    /// The path `Type::method` inside the crate, when the case tests a method or a constructor and not a free function.
+    pub(crate) subject: Option<String>,
     /// A hand-written reference file; present and non-empty means nothing is generated.
     pub(crate) reference: Option<String>,
     /// The file the generated text is written to.
@@ -162,6 +164,7 @@ fn read_case(input: &CaseInput) -> Result<Case, &'static str> {
             "testKind",
             "program",
             "file",
+            "subject",
             "referenceFile",
             "generatedFile",
         ],
@@ -173,6 +176,7 @@ fn read_case(input: &CaseInput) -> Result<Case, &'static str> {
         test_kind: one(&found, "testKind", "case")?,
         program: at_most_one(&found, "program", "case")?,
         file: at_most_one(&found, "file", "case")?,
+        subject: at_most_one(&found, "subject", "case")?,
         reference: at_most_one(&found, "referenceFile", "case")?,
         generated_file: at_most_one(&found, "generatedFile", "case")?,
         rows: Vec::new(),
